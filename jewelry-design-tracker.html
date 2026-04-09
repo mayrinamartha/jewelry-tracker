@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design Revision Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #FAF7F2;
+    --cream-mid: #F2EDE4;
+    --cream-dark: #E8DFD0;
+    --ink: #1C1A17;
+    --ink-mid: #4A4540;
+    --ink-light: #8C857C;
+    --ink-faint: #BFB8AF;
+    --gold: #B8986A;
+    --gold-light: #D4B882;
+    --gold-pale: #F0E8D6;
+    --status-review-bg: #FDF3E3;
+    --status-review-text: #8A6020;
+    --status-revision-bg: #E8EFF8;
+    --status-revision-text: #2A4F7A;
+    --status-approved-bg: #E8F2EA;
+    --status-approved-text: #2A5E34;
+    --status-hold-bg: #EEEBE6;
+    --status-hold-text: #5A5248;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 14px;
+    --shadow-card: 0 1px 4px rgba(28,26,23,0.07), 0 4px 16px rgba(28,26,23,0.05);
+    --shadow-modal: 0 8px 40px rgba(28,26,23,0.18);
+    --transition: 0.18s ease;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ── */
+  .site-header {
+    background: var(--ink);
+    color: var(--cream);
+    padding: 0 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .logo-lockup { display: flex; align-items: center; gap: 14px; }
+
+  .logo-diamond {
+    width: 28px; height: 28px;
+    display: grid; place-items: center;
+  }
+
+  .logo-diamond svg { width: 100%; height: 100%; }
+
+  .site-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    font-size: 20px;
+    letter-spacing: 0.06em;
+    color: var(--cream);
+  }
+
+  .site-tagline {
+    font-size: 11px;
+    font-weight: 300;
+    color: var(--ink-faint);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-left: 2px;
+  }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  .btn-ghost {
+    font-family: 'Jost', sans-serif;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    padding: 7px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(250,247,242,0.2);
+    background: transparent;
+    color: var(--cream);
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-ghost:hover { background: rgba(250,247,242,0.08); border-color: rgba(250,247,242,0.35); }
+
+  .btn-gold {
+    font-family: 'Jost', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    padding: 7px 18px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--gold);
+    background: var(--gold);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background var(--transition);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-gold:hover { background: var(--gold-light); border-color: var(--gold-light); }
+
+  /* ── MAIN LAYOUT ── */
+  .main { max-width: 1100px; margin: 0 auto; padding: 2.5rem 2rem 4rem; }
+
+  /* ── STATS ── */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+
+  .stat {
+    background: #fff;
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-card);
+    border-top: 2px solid transparent;
+  }
+  .stat.s-total  { border-color: var(--gold); }
+  .stat.s-review { border-color: #D4A843; }
+  .stat.s-revision { border-color: #5080B0; }
+  .stat.s-approved { border-color: #4A8E5A; }
+
+  .stat-label {
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-light);
+    margin-bottom: 6px;
+  }
+
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 36px;
+    font-weight: 400;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .pill {
+    font-family: 'Jost', sans-serif;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    padding: 5px 16px;
+    border-radius: 99px;
+    border: 1px solid var(--cream-dark);
+    background: #fff;
+    color: var(--ink-mid);
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+  .pill:hover { border-color: var(--gold); color: var(--ink); }
+  .pill.active { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+
+  .search-wrap {
+    position: relative;
+    flex: 0 0 240px;
+  }
+  .search-wrap svg {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px;
+    stroke: var(--ink-faint); fill: none;
+  }
+  .search-input {
+    font-family: 'Jost', sans-serif;
+    font-size: 13px;
+    font-weight: 300;
+    width: 100%;
+    padding: 8px 12px 8px 32px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--cream-dark);
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+    transition: border-color var(--transition);
+  }
+  .search-input:focus { border-color: var(--gold); }
+  .search-input::placeholder { color: var(--ink-faint); }
+
+  /* ── DESIGN GRID ── */
+  .design-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .design-card {
+    background: #fff;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow var(--transition), transform var(--transition);
+    animation: fadeUp 0.25s ease both;
+  }
+  .design-card:hover {
+    box-shadow: 0 2px 8px rgba(28,26,23,0.1), 0 8px 28px rgba(28,26,23,0.08);
+    transform: translateY(-1px);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* image area */
+  .card-image-zone {
+    position: relative;
+    height: 180px;
+    background: var(--cream-mid);
+    overflow: hidden;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .card-image-zone img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform 0.3s ease;
+  }
+  .design-card:hover .card-image-zone img { transform: scale(1.03); }
+
+  .img-overlay {
+    position: absolute; inset: 0;
+    background: rgba(28,26,23,0.45);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+  .card-image-zone:hover .img-overlay { opacity: 1; }
+
+  .img-overlay-text {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-transform: uppercase;
+  }
+
+  .img-placeholder-zone {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 10px;
+    opacity: 0.5;
+    transition: opacity var(--transition);
+  }
+  .card-image-zone:hover .img-placeholder-zone { opacity: 0.8; }
+
+  .img-placeholder-zone svg { width: 32px; height: 32px; stroke: var(--ink-mid); fill: none; }
+  .img-placeholder-zone span { font-size: 12px; color: var(--ink-mid); letter-spacing: 0.05em; }
+
+  .img-count-badge {
+    position: absolute;
+    bottom: 8px; right: 8px;
+    background: rgba(28,26,23,0.65);
+    color: #fff;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    backdrop-filter: blur(4px);
+  }
+
+  .file-input { display: none; }
+
+  /* card body */
+  .card-body {
+    padding: 16px 18px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .design-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.25;
+    flex: 1;
+  }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 99px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge-review   { background: var(--status-review-bg);   color: var(--status-review-text); }
+  .badge-revision { background: var(--status-revision-bg); color: var(--status-revision-text); }
+  .badge-approved { background: var(--status-approved-bg); color: var(--status-approved-text); }
+  .badge-hold     { background: var(--status-hold-bg);     color: var(--status-hold-text); }
+
+  .card-meta {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--ink-light);
+  }
+
+  .meta-chip { display: flex; align-items: center; gap: 5px; }
+  .meta-chip svg { width: 12px; height: 12px; stroke: currentColor; fill: none; flex-shrink: 0; }
+
+  /* revision log */
+  .revision-log { flex: 1; }
+
+  .log-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .log-title {
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-light);
+  }
+
+  .log-toggle {
+    font-size: 11px;
+    color: var(--gold);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'Jost', sans-serif;
+    font-weight: 400;
+    padding: 0;
+    letter-spacing: 0.03em;
+  }
+  .log-toggle:hover { color: var(--ink); }
+
+  .notes-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 160px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cream-dark) transparent;
+    margin-bottom: 8px;
+  }
+
+  .note-item {
+    background: var(--cream);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    border-left: 2px solid var(--cream-dark);
+  }
+
+  .note-item.latest { border-left-color: var(--gold); }
+
+  .note-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .note-date { font-size: 10px; color: var(--ink-faint); white-space: nowrap; }
+  .note-author { font-size: 10px; color: var(--ink-light); white-space: nowrap; font-style: italic; }
+
+  .note-text { flex: 1; color: var(--ink-mid); }
+
+  .note-del {
+    background: none; border: none; cursor: pointer;
+    color: var(--ink-faint); font-size: 13px; line-height: 1;
+    padding: 0; flex-shrink: 0; opacity: 0.5;
+    margin-top: 1px;
+  }
+  .note-del:hover { opacity: 1; color: #C0392B; }
+
+  .add-note-row { display: flex; gap: 6px; }
+
+  .note-input {
+    flex: 1;
+    font-family: 'Jost', sans-serif;
+    font-size: 12px;
+    font-weight: 300;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--cream-dark);
+    background: var(--cream);
+    color: var(--ink);
+    outline: none;
+    transition: border-color var(--transition);
+  }
+  .note-input:focus { border-color: var(--gold); background: #fff; }
+  .note-input::placeholder { color: var(--ink-faint); }
+
+  .btn-note-add {
+    font-family: 'Jost', sans-serif;
+    font-size: 12px;
+    font-weight: 400;
+    padding: 7px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--cream-dark);
+    background: #fff;
+    color: var(--ink-mid);
+    cursor: pointer;
+    transition: all var(--transition);
+    white-space: nowrap;
+  }
+  .btn-note-add:hover { border-color: var(--gold); color: var(--ink); }
+
+  /* card footer */
+  .card-footer {
+    border-top: 1px solid var(--cream-mid);
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .status-select {
+    font-family: 'Jost', sans-serif;
+    font-size: 12px;
+    font-weight: 400;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--cream-dark);
+    background: var(--cream);
+    color: var(--ink-mid);
+    cursor: pointer;
+    outline: none;
+    transition: border-color var(--transition);
+  }
+  .status-select:focus { border-color: var(--gold); }
+
+  .footer-actions { display: flex; gap: 6px; }
+
+  .btn-icon {
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--cream-dark);
+    background: #fff;
+    cursor: pointer;
+    transition: all var(--transition);
+    color: var(--ink-light);
+  }
+  .btn-icon svg { width: 14px; height: 14px; stroke: currentColor; fill: none; }
+  .btn-icon:hover { border-color: var(--ink-faint); color: var(--ink); }
+  .btn-icon.danger:hover { border-color: #C0392B; color: #C0392B; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 5rem 2rem;
+    border: 1px dashed var(--cream-dark);
+    border-radius: var(--radius-lg);
+  }
+
+  .empty-diamond {
+    margin: 0 auto 1.25rem;
+    width: 48px; height: 48px;
+    opacity: 0.25;
+  }
+
+  .empty-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+
+  .empty-sub { font-size: 13px; color: var(--ink-light); }
+
+  /* ── MODALS ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(28,26,23,0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 1rem;
+    backdrop-filter: blur(2px);
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #fff;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-modal);
+    width: 520px;
+    max-width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: modalIn 0.22s ease;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.97) translateY(8px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    padding: 22px 24px 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .modal-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .modal-close {
+    background: none; border: none; cursor: pointer;
+    color: var(--ink-faint); font-size: 18px; line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: color var(--transition);
+  }
+  .modal-close:hover { color: var(--ink); }
+
+  .modal-body { padding: 0 24px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .form-group { margin-bottom: 16px; }
+
+  .form-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-light);
+    margin-bottom: 6px;
+  }
+
+  .form-input, .form-select, .form-textarea {
+    font-family: 'Jost', sans-serif;
+    font-size: 13px;
+    font-weight: 300;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--cream-dark);
+    background: var(--cream);
+    color: var(--ink);
+    outline: none;
+    transition: border-color var(--transition), background var(--transition);
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--gold);
+    background: #fff;
+  }
+  .form-textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+
+  .modal-footer {
+    padding: 16px 24px 22px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .btn-cancel {
+    font-family: 'Jost', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    padding: 9px 20px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--cream-dark);
+    background: transparent;
+    color: var(--ink-mid);
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+  .btn-cancel:hover { background: var(--cream); }
+
+  .btn-primary {
+    font-family: 'Jost', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    padding: 9px 24px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--cream);
+    cursor: pointer;
+    transition: background var(--transition);
+  }
+  .btn-primary:hover { background: var(--ink-mid); }
+
+  /* ── LIGHTBOX ── */
+  .lightbox {
+    position: fixed; inset: 0;
+    background: rgba(28,26,23,0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    padding: 1.5rem;
+  }
+  .lightbox.open { display: flex; }
+
+  .lightbox img {
+    max-width: 90vw;
+    max-height: 88vh;
+    object-fit: contain;
+    border-radius: var(--radius-md);
+  }
+
+  .lightbox-close {
+    position: fixed; top: 20px; right: 24px;
+    background: rgba(250,247,242,0.1);
+    border: 1px solid rgba(250,247,242,0.2);
+    color: var(--cream);
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    cursor: pointer;
+    font-size: 18px;
+    transition: background var(--transition);
+  }
+  .lightbox-close:hover { background: rgba(250,247,242,0.2); }
+
+  .lightbox-nav {
+    position: fixed;
+    top: 50%; transform: translateY(-50%);
+    background: rgba(250,247,242,0.1);
+    border: 1px solid rgba(250,247,242,0.2);
+    color: var(--cream);
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    cursor: pointer;
+    font-size: 20px;
+    transition: background var(--transition);
+    border-radius: 50%;
+  }
+  .lightbox-nav:hover { background: rgba(250,247,242,0.2); }
+  .lightbox-nav.prev { left: 20px; }
+  .lightbox-nav.next { right: 20px; }
+  .lightbox-counter {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: rgba(250,247,242,0.6); letter-spacing: 0.05em;
+  }
+
+  /* ── TOAST ── */
+  .toast-container {
+    position: fixed; bottom: 24px; right: 24px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 400;
+  }
+
+  .toast {
+    font-family: 'Jost', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    background: var(--ink);
+    color: var(--cream);
+    padding: 10px 18px;
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 20px rgba(28,26,23,0.25);
+    animation: toastIn 0.2s ease, toastOut 0.3s ease 2.5s both;
+    max-width: 280px;
+  }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes toastOut {
+    to { opacity: 0; transform: translateY(4px); }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .form-row { grid-template-columns: 1fr; }
+    .site-header { padding: 0 1rem; }
+    .main { padding: 1.5rem 1rem 3rem; }
+  }
+
+  /* ── PRINT BASICS ── */
+  @media print {
+    .site-header, .toolbar, .card-footer, .add-note-row, .log-toggle { display: none !important; }
+    .design-card { box-shadow: none !important; border: 1px solid #ddd; break-inside: avoid; }
+    body { background: #fff; }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--cream-dark); border-radius: 99px; }
+
+  .divider {
+    height: 1px;
+    background: var(--cream-dark);
+    margin: 0 0 1.75rem;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 1rem;
+  }
+
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="logo-lockup">
+    <div class="logo-diamond">
+      <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="14,2 26,10 26,18 14,26 2,18 2,10" fill="none" stroke="#B8986A" stroke-width="1.5"/>
+        <polygon points="14,6 22,11 22,17 14,22 6,17 6,11" fill="none" stroke="#B8986A" stroke-width="0.75" opacity="0.5"/>
+        <line x1="14" y1="2" x2="14" y2="26" stroke="#B8986A" stroke-width="0.5" opacity="0.4"/>
+        <line x1="2" y1="10" x2="26" y2="18" stroke="#B8986A" stroke-width="0.5" opacity="0.4"/>
+        <line x1="2" y1="18" x2="26" y2="10" stroke="#B8986A" stroke-width="0.5" opacity="0.4"/>
+      </svg>
+    </div>
+    <div>
+      <div class="site-name">Design Revision Tracker</div>
+      <div class="site-tagline">Jewelry Collection · Review &amp; Approval</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="exportData()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+    <label class="btn-ghost" style="cursor:pointer;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Import
+      <input type="file" accept=".json" id="importInput" style="display:none" onchange="importData(event)">
+    </label>
+    <button class="btn-gold" onclick="openAddModal()">
+      + Add Design
+    </button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- Stats -->
+  <div class="stats-bar" id="statsBar">
+    <div class="stat s-total"><div class="stat-label">Total Designs</div><div class="stat-num" id="statTotal">0</div></div>
+    <div class="stat s-review"><div class="stat-label">In Review</div><div class="stat-num" id="statReview">0</div></div>
+    <div class="stat s-revision"><div class="stat-label">In Revision</div><div class="stat-num" id="statRevision">0</div></div>
+    <div class="stat s-approved"><div class="stat-label">Approved</div><div class="stat-num" id="statApproved">0</div></div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="filter-pills" id="filterPills">
+      <button class="pill active" onclick="setFilter('all', this)">All</button>
+      <button class="pill" onclick="setFilter('In Review', this)">In Review</button>
+      <button class="pill" onclick="setFilter('In Revision', this)">In Revision</button>
+      <button class="pill" onclick="setFilter('Approved', this)">Approved</button>
+      <button class="pill" onclick="setFilter('On Hold', this)">On Hold</button>
+    </div>
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-input" id="searchInput" placeholder="Search designs..." oninput="render()">
+    </div>
+  </div>
+
+  <!-- Design Grid -->
+  <div class="design-grid" id="designGrid"></div>
+</main>
+
+<!-- ADD DESIGN MODAL -->
+<div class="modal-overlay" id="addModal" onclick="if(event.target===this)closeAddModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add New Design</div>
+      <button class="modal-close" onclick="closeAddModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Design Name / SKU *</label>
+          <input class="form-input" id="fName" placeholder="e.g. Pearl Drop Pendant">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <input class="form-input" id="fCategory" placeholder="e.g. Necklace, Ring">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Designer</label>
+          <input class="form-input" id="fDesigner" placeholder="Designer's name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Collection / Season</label>
+          <input class="form-input" id="fCollection" placeholder="e.g. SS2025, Core">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Initial Status</label>
+        <select class="form-select" id="fStatus">
+          <option>In Review</option>
+          <option>In Revision</option>
+          <option>Approved</option>
+          <option>On Hold</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Initial Revision Note (optional)</label>
+        <textarea class="form-textarea" id="fNote" placeholder="First notes from designer handoff..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Your Name (for note attribution)</label>
+        <input class="form-input" id="fAuthor" placeholder="e.g. Mayrina">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-primary" onclick="addDesign()">Add Design</button>
+    </div>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <button class="lightbox-nav prev" onclick="lbNav(-1)">&#8249;</button>
+  <img id="lightboxImg" src="" alt="">
+  <button class="lightbox-nav next" onclick="lbNav(1)">&#8250;</button>
+  <div class="lightbox-counter" id="lbCounter"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+const STORAGE_KEY = 'jewelry_tracker_v2';
+let designs = [];
+let nextId = 1;
+let currentFilter = 'all';
+let lbImages = []; let lbIndex = 0;
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ designs, nextId }));
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { const d = JSON.parse(raw); designs = d.designs || []; nextId = d.nextId || 1; }
+  } catch(e) { designs = []; nextId = 1; }
+  if (designs.length === 0) seedData();
+}
+
+function seedData() {
+  designs = [
+    {
+      id: nextId++, name: "Pearl Teardrop Pendant", category: "Necklace",
+      designer: "Sofia", collection: "SS2025", status: "In Revision",
+      images: [], notesOpen: true,
+      notes: [
+        { date: today(), author: "Sofia", text: "Initial design handed off. Awaiting review." },
+        { date: today(), author: "You", text: "Pearl size scaled up 10%. Chain changed to 18\" with lobster claw clasp." }
+      ]
+    },
+    {
+      id: nextId++, name: "Geometric Gold Band", category: "Ring",
+      designer: "Sofia", collection: "Core", status: "In Review",
+      images: [], notesOpen: false,
+      notes: [
+        { date: today(), author: "Sofia", text: "First pass complete. Confirm band thickness with production." }
+      ]
+    },
+    {
+      id: nextId++, name: "Diamond Ear Cuff", category: "Earring",
+      designer: "Sofia", collection: "SS2025", status: "Approved",
+      images: [], notesOpen: false,
+      notes: [
+        { date: today(), author: "You", text: "Final design approved — cleared for production." }
+      ]
+    }
+  ];
+  save();
+}
+
+function today() {
+  return new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// ─── RENDER ──────────────────────────────────────────────
+function badgeClass(s) {
+  if (s === 'In Review') return 'badge-review';
+  if (s === 'In Revision') return 'badge-revision';
+  if (s === 'Approved') return 'badge-approved';
+  return 'badge-hold';
+}
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = designs.length;
+  document.getElementById('statReview').textContent = designs.filter(d => d.status === 'In Review').length;
+  document.getElementById('statRevision').textContent = designs.filter(d => d.status === 'In Revision').length;
+  document.getElementById('statApproved').textContent = designs.filter(d => d.status === 'Approved').length;
+}
+
+function render() {
+  updateStats();
+  const query = (document.getElementById('searchInput')?.value || '').toLowerCase();
+  let list = designs;
+  if (currentFilter !== 'all') list = list.filter(d => d.status === currentFilter);
+  if (query) list = list.filter(d =>
+    d.name.toLowerCase().includes(query) ||
+    (d.category||'').toLowerCase().includes(query) ||
+    (d.designer||'').toLowerCase().includes(query) ||
+    (d.collection||'').toLowerCase().includes(query)
+  );
+
+  const grid = document.getElementById('designGrid');
+
+  if (list.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <svg class="empty-diamond" viewBox="0 0 48 48" fill="none" stroke="#1C1A17" stroke-width="1.2">
+          <polygon points="24,4 44,16 44,32 24,44 4,32 4,16"/>
+          <polygon points="24,10 38,18 38,30 24,40 10,30 10,18"/>
+        </svg>
+        <div class="empty-title">No designs found</div>
+        <div class="empty-sub">Add a design or adjust your filters.</div>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(d => cardHTML(d)).join('');
+}
+
+function cardHTML(d) {
+  const imgs = d.images || [];
+  const imgZone = imgs.length > 0
+    ? `<img src="${imgs[0]}" alt="${d.name}" onclick="event.stopPropagation();openLightbox(${d.id},0)">
+       <div class="img-overlay">
+         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+         <span class="img-overlay-text">Add / View Images</span>
+       </div>
+       ${imgs.length > 1 ? `<div class="img-count-badge">${imgs.length} images</div>` : ''}`
+    : `<div class="img-placeholder-zone">
+         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+         <span>Upload Image</span>
+       </div>
+       <div class="img-overlay"><span class="img-overlay-text">Upload Image</span></div>`;
+
+  const notesHTML = d.notesOpen
+    ? `<ul class="notes-list" id="notesList-${d.id}">
+        ${d.notes.length === 0
+          ? `<li style="font-size:12px;color:var(--ink-faint);padding:6px 2px;">No revision notes yet.</li>`
+          : d.notes.map((n, i) => `
+            <li class="note-item ${i === d.notes.length - 1 ? 'latest' : ''}">
+              <span class="note-text">${escHtml(n.text)}</span>
+              <div class="note-meta">
+                <span class="note-date">${n.date}</span>
+                ${n.author ? `<span class="note-author">${escHtml(n.author)}</span>` : ''}
+              </div>
+              <button class="note-del" onclick="deleteNote(${d.id},${i})" title="Delete note">✕</button>
+            </li>`).join('')}
+       </ul>
+       <div class="add-note-row">
+         <input class="note-input" id="noteInput-${d.id}" placeholder="Add revision note…" onkeydown="if(event.key==='Enter')addNote(${d.id})">
+         <button class="btn-note-add" onclick="addNote(${d.id})">Add</button>
+       </div>`
+    : '';
+
+  return `
+    <div class="design-card" id="card-${d.id}">
+      <div class="card-image-zone" onclick="triggerImgUpload(${d.id})">
+        ${imgZone}
+        <input type="file" accept="image/*" multiple class="file-input" id="imgInput-${d.id}" onchange="handleImages(event,${d.id})">
+      </div>
+      <div class="card-body">
+        <div class="card-head">
+          <div class="design-title">${escHtml(d.name)}</div>
+          <span class="badge ${badgeClass(d.status)}">${d.status}</span>
+        </div>
+        <div class="card-meta">
+          ${d.category ? `<span class="meta-chip"><svg viewBox="0 0 24 24" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>${escHtml(d.category)}</span>` : ''}
+          ${d.designer ? `<span class="meta-chip"><svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${escHtml(d.designer)}</span>` : ''}
+          ${d.collection ? `<span class="meta-chip"><svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>${escHtml(d.collection)}</span>` : ''}
+        </div>
+        <div class="revision-log">
+          <div class="log-header">
+            <span class="log-title">Revision Log · ${d.notes.length} note${d.notes.length !== 1 ? 's' : ''}</span>
+            <button class="log-toggle" onclick="toggleNotes(${d.id})">${d.notesOpen ? 'Collapse' : 'Expand'}</button>
+          </div>
+          ${notesHTML}
+        </div>
+      </div>
+      <div class="card-footer">
+        <select class="status-select" onchange="changeStatus(${d.id},this.value)">
+          ${['In Review','In Revision','Approved','On Hold'].map(s =>
+            `<option${s===d.status?' selected':''}>${s}</option>`).join('')}
+        </select>
+        <div class="footer-actions">
+          <button class="btn-icon" title="Edit design" onclick="openEditModal(${d.id})">
+            <svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="btn-icon danger" title="Delete design" onclick="deleteDesign(${d.id})">
+            <svg viewBox="0 0 24 24" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── ACTIONS ─────────────────────────────────────────────
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function toggleNotes(id) {
+  const d = designs.find(x => x.id === id);
+  if (d) { d.notesOpen = !d.notesOpen; save(); render(); }
+}
+
+function addNote(id) {
+  const inp = document.getElementById(`noteInput-${id}`);
+  const text = (inp?.value || '').trim();
+  if (!text) return;
+  const d = designs.find(x => x.id === id);
+  if (!d) return;
+  const author = prompt('Your name (leave blank to skip):', '') || '';
+  d.notes.push({ date: today(), author, text });
+  inp.value = '';
+  save(); render();
+  setTimeout(() => document.getElementById(`noteInput-${id}`)?.focus(), 50);
+  toast('Note added');
+}
+
+function deleteNote(id, idx) {
+  const d = designs.find(x => x.id === id);
+  if (d) { d.notes.splice(idx, 1); save(); render(); toast('Note removed'); }
+}
+
+function changeStatus(id, val) {
+  const d = designs.find(x => x.id === id);
+  if (d) { d.status = val; save(); render(); toast(`Status → ${val}`); }
+}
+
+function deleteDesign(id) {
+  if (!confirm('Remove this design from the tracker?')) return;
+  designs = designs.filter(x => x.id !== id);
+  save(); render(); toast('Design removed');
+}
+
+// ─── IMAGE HANDLING ───────────────────────────────────────
+function triggerImgUpload(id) {
+  document.getElementById(`imgInput-${id}`)?.click();
+}
+
+function handleImages(e, id) {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  const d = designs.find(x => x.id === id);
+  if (!d) return;
+  let loaded = 0;
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      d.images.push(ev.target.result);
+      loaded++;
+      if (loaded === files.length) { save(); render(); toast(`${files.length} image${files.length>1?'s':''} uploaded`); }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ─── LIGHTBOX ─────────────────────────────────────────────
+function openLightbox(id, startIdx) {
+  const d = designs.find(x => x.id === id);
+  if (!d || !d.images.length) return;
+  lbImages = d.images; lbIndex = startIdx;
+  showLbImage();
+  document.getElementById('lightbox').classList.add('open');
+}
+
+function showLbImage() {
+  document.getElementById('lightboxImg').src = lbImages[lbIndex];
+  document.getElementById('lbCounter').textContent = lbImages.length > 1
+    ? `${lbIndex + 1} / ${lbImages.length}` : '';
+  document.querySelector('.lightbox-nav.prev').style.display = lbImages.length > 1 ? '' : 'none';
+  document.querySelector('.lightbox-nav.next').style.display = lbImages.length > 1 ? '' : 'none';
+}
+
+function lbNav(dir) {
+  lbIndex = (lbIndex + dir + lbImages.length) % lbImages.length;
+  showLbImage();
+}
+
+function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeLightbox(); closeAddModal(); }
+  if (document.getElementById('lightbox').classList.contains('open')) {
+    if (e.key === 'ArrowLeft') lbNav(-1);
+    if (e.key === 'ArrowRight') lbNav(1);
+  }
+});
+
+// ─── ADD MODAL ────────────────────────────────────────────
+function openAddModal() {
+  document.getElementById('addModal').classList.add('open');
+  setTimeout(() => document.getElementById('fName').focus(), 80);
+}
+
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('open');
+  ['fName','fCategory','fDesigner','fCollection','fNote','fAuthor'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+}
+
+function addDesign() {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { document.getElementById('fName').focus(); return; }
+  const author = document.getElementById('fAuthor').value.trim();
+  const noteText = document.getElementById('fNote').value.trim();
+  const d = {
+    id: nextId++,
+    name,
+    category: document.getElementById('fCategory').value.trim(),
+    designer: document.getElementById('fDesigner').value.trim(),
+    collection: document.getElementById('fCollection').value.trim(),
+    status: document.getElementById('fStatus').value,
+    images: [],
+    notesOpen: true,
+    notes: noteText ? [{ date: today(), author, text: noteText }] : []
+  };
+  designs.unshift(d);
+  save(); closeAddModal(); render();
+  toast(`"${name}" added`);
+}
+
+// ─── EDIT MODAL ───────────────────────────────────────────
+function openEditModal(id) {
+  const d = designs.find(x => x.id === id);
+  if (!d) return;
+  const name = prompt('Design name:', d.name);
+  if (name === null) return;
+  d.name = name.trim() || d.name;
+  d.category = prompt('Category:', d.category || '') ?? d.category;
+  d.designer = prompt('Designer:', d.designer || '') ?? d.designer;
+  d.collection = prompt('Collection / Season:', d.collection || '') ?? d.collection;
+  save(); render(); toast('Design updated');
+}
+
+// ─── EXPORT / IMPORT ──────────────────────────────────────
+function exportData() {
+  const data = JSON.stringify({ designs, nextId, exportedAt: new Date().toISOString() }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `jewelry-tracker-${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  toast('Export downloaded');
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!confirm(`Import ${(parsed.designs||[]).length} designs? This will replace current data.`)) return;
+      designs = parsed.designs || [];
+      nextId = parsed.nextId || (Math.max(0, ...designs.map(d => d.id)) + 1);
+      save(); render(); toast('Data imported successfully');
+    } catch { toast('Import failed — invalid file'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ─── TOAST ────────────────────────────────────────────────
+function toast(msg) {
+  const tc = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  tc.appendChild(t);
+  setTimeout(() => t.remove(), 2900);
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+load();
+render();
+</script>
+</body>
+</html>
